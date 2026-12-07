@@ -30,11 +30,12 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.PasswordVisualTransformation
-import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
@@ -42,7 +43,6 @@ import androidx.compose.ui.window.DialogProperties
 import kotlinx.coroutines.launch
 import sh.calvin.reorderable.ReorderableItem
 import sh.calvin.reorderable.rememberReorderableLazyListState
-import androidx.compose.ui.platform.LocalUriHandler
 
 @Composable
 fun App(vm: MainVM) {
@@ -51,6 +51,7 @@ fun App(vm: MainVM) {
     val sync by vm.sync.collectAsState()
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
+    val noServer = stringResource(R.string.sync_no_server)
 
     val lists = doc.activeLists()
     val current = lists.firstOrNull { it.id == selected } ?: lists.first()
@@ -69,31 +70,32 @@ fun App(vm: MainVM) {
                 title = { Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                 actions = {
                     IconButton(onClick = {
-                        if (sync.msg.isNotEmpty()) Toast.makeText(ctx, sync.msg, Toast.LENGTH_LONG).show()
+                        val m = if (sync.status == SyncStatus.OFF) noServer else sync.msg
+                        if (m.isNotEmpty()) Toast.makeText(ctx, m, Toast.LENGTH_LONG).show()
                         scope.launch { vm.syncNow() }
                     }) {
                         when (sync.status) {
-                            SyncStatus.OK -> Icon(Icons.Default.CloudDone, "Sincronizado", tint = MaterialTheme.colorScheme.primary)
-                            SyncStatus.SYNCING -> Icon(Icons.Default.Sync, "Sincronizando")
-                            SyncStatus.ERROR -> Icon(Icons.Default.CloudOff, "Error", tint = MaterialTheme.colorScheme.error)
-                            SyncStatus.OFF -> Icon(Icons.Default.CloudOff, "Sin servidor")
+                            SyncStatus.OK -> Icon(Icons.Default.CloudDone, stringResource(R.string.sync_ok), tint = MaterialTheme.colorScheme.primary)
+                            SyncStatus.SYNCING -> Icon(Icons.Default.Sync, stringResource(R.string.sync_syncing))
+                            SyncStatus.ERROR -> Icon(Icons.Default.CloudOff, stringResource(R.string.sync_error), tint = MaterialTheme.colorScheme.error)
+                            SyncStatus.OFF -> Icon(Icons.Default.CloudOff, stringResource(R.string.sync_off))
                         }
                     }
                     Box {
-                        IconButton(onClick = { menu = true }) { Icon(Icons.Default.MoreVert, "Menú") }
+                        IconButton(onClick = { menu = true }) { Icon(Icons.Default.MoreVert, stringResource(R.string.menu)) }
                         DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
-                            DropdownMenuItem(text = { Text("Gestionar pestañas") },
+                            DropdownMenuItem(text = { Text(stringResource(R.string.menu_manage_tabs)) },
                                 leadingIcon = { Icon(Icons.Default.Tab, null) },
                                 onClick = { menu = false; showManage = true })
-			    DropdownMenuItem(
-			        text = { Text(if (hideChecked) "Mostrar marcados" else "Ocultar marcados") },
-			        leadingIcon = { Icon(if (hideChecked) Icons.Default.Visibility else Icons.Default.VisibilityOff, null) },
-			        onClick = { menu = false; hideChecked = !hideChecked; HidePref.set(ctx, hideChecked) }
-			    )
-                            DropdownMenuItem(text = { Text("Borrar marcados") },
+                            DropdownMenuItem(
+                                text = { Text(stringResource(if (hideChecked) R.string.menu_show_checked else R.string.menu_hide_checked)) },
+                                leadingIcon = { Icon(if (hideChecked) Icons.Default.Visibility else Icons.Default.VisibilityOff, null) },
+                                onClick = { menu = false; hideChecked = !hideChecked; HidePref.set(ctx, hideChecked) }
+                            )
+                            DropdownMenuItem(text = { Text(stringResource(R.string.menu_clear_checked)) },
                                 leadingIcon = { Icon(Icons.Default.DoneAll, null) },
                                 onClick = { menu = false; vm.clearChecked(current.id) })
-                            DropdownMenuItem(text = { Text("Ajustes") },
+                            DropdownMenuItem(text = { Text(stringResource(R.string.menu_settings)) },
                                 leadingIcon = { Icon(Icons.Default.Settings, null) },
                                 onClick = { menu = false; showSettings = true })
                         }
@@ -102,7 +104,7 @@ fun App(vm: MainVM) {
             )
         },
         floatingActionButton = {
-            FloatingActionButton(onClick = { showAdd = true }) { Icon(Icons.Default.Add, "Añadir") }
+            FloatingActionButton(onClick = { showAdd = true }) { Icon(Icons.Default.Add, stringResource(R.string.add)) }
         }
     ) { pad ->
         Column(Modifier.padding(pad)) {
@@ -111,7 +113,7 @@ fun App(vm: MainVM) {
             ItemList(vm, current.id, doc.itemsOf(current.id), hideChecked)
         }
     }
-    
+
     UpdateDialog()
 
     if (showAdd) AddSheet(onDismiss = { showAdd = false }, listName = current.name) { vm.addItem(current.id, it) }
@@ -166,7 +168,7 @@ fun AddSheet(onDismiss: () -> Unit, listName: String, onAdd: (String) -> Unit) {
         LaunchedEffect(Unit) { focus.requestFocus() }
         fun submit() { if (text.isNotBlank()) { onAdd(text.trim()); text = "" } }
         Column(Modifier.padding(horizontal = 16.dp).navigationBarsPadding().imePadding()) {
-            Text("Añadir a «$listName»", style = MaterialTheme.typography.titleMedium)
+            Text(stringResource(R.string.add_to_list, listName), style = MaterialTheme.typography.titleMedium)
             Spacer(Modifier.height(12.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 OutlinedTextField(
@@ -177,7 +179,7 @@ fun AddSheet(onDismiss: () -> Unit, listName: String, onAdd: (String) -> Unit) {
                     keyboardActions = KeyboardActions(onDone = { submit() })
                 )
                 Spacer(Modifier.width(8.dp))
-                FilledIconButton(onClick = { submit() }) { Icon(Icons.Default.Add, "Añadir") }
+                FilledIconButton(onClick = { submit() }) { Icon(Icons.Default.Add, stringResource(R.string.add)) }
             }
             Spacer(Modifier.height(20.dp))
         }
@@ -194,8 +196,8 @@ fun NameDialog(title: String, initial: String, onOk: (String) -> Unit, onDismiss
             OutlinedTextField(t, { t = it }, singleLine = true,
                 keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences))
         },
-        confirmButton = { TextButton(onClick = { if (t.isNotBlank()) onOk(t.trim()) }) { Text("Aceptar") } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancelar") } }
+        confirmButton = { TextButton(onClick = { if (t.isNotBlank()) onOk(t.trim()) }) { Text(stringResource(R.string.ok)) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } }
     )
 }
 
@@ -211,11 +213,11 @@ fun ManageDialog(vm: MainVM, lists: List<ShopList>, onClose: () -> Unit) {
         Surface(Modifier.fillMaxSize()) {
             Column(Modifier.systemBarsPadding()) {
                 TopAppBar(
-                    title = { Text("Pestañas") },
-                    navigationIcon = { IconButton(onClick = onClose) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Volver") } },
-                    actions = { IconButton(onClick = { adding = true }) { Icon(Icons.Default.Add, "Nueva") } }
+                    title = { Text(stringResource(R.string.tabs_title)) },
+                    navigationIcon = { IconButton(onClick = onClose) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back)) } },
+                    actions = { IconButton(onClick = { adding = true }) { Icon(Icons.Default.Add, stringResource(R.string.new_tab)) } }
                 )
-                Text("Mantén y arrastra el icono ≡ para reordenar.",
+                Text(stringResource(R.string.tabs_hint),
                     Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
                     color = MaterialTheme.colorScheme.outline, style = MaterialTheme.typography.bodySmall)
                 LazyColumn(state = ls, contentPadding = PaddingValues(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -227,12 +229,12 @@ fun ManageDialog(vm: MainVM, lists: List<ShopList>, onClose: () -> Unit) {
                                 Row(Modifier.fillMaxWidth().padding(start = 16.dp), verticalAlignment = Alignment.CenterVertically) {
                                     Text(l.name, Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis,
                                         style = MaterialTheme.typography.bodyLarge)
-                                    IconButton(onClick = { renaming = l }) { Icon(Icons.Default.Edit, "Renombrar") }
+                                    IconButton(onClick = { renaming = l }) { Icon(Icons.Default.Edit, stringResource(R.string.rename)) }
                                     IconButton(onClick = { deleting = l }, enabled = lists.size > 1) {
-                                        Icon(Icons.Default.Delete, "Eliminar")
+                                        Icon(Icons.Default.Delete, stringResource(R.string.delete))
                                     }
                                     Box(with(this@ReorderableItem) { Modifier.draggableHandle() }.size(44.dp), Alignment.Center) {
-                                        Icon(Icons.Default.DragHandle, "Mover", tint = MaterialTheme.colorScheme.outline)
+                                        Icon(Icons.Default.DragHandle, stringResource(R.string.move), tint = MaterialTheme.colorScheme.outline)
                                     }
                                 }
                             }
@@ -242,15 +244,15 @@ fun ManageDialog(vm: MainVM, lists: List<ShopList>, onClose: () -> Unit) {
             }
         }
     }
-    if (adding) NameDialog("Nueva pestaña", "", { vm.addList(it); adding = false }) { adding = false }
-    renaming?.let { l -> NameDialog("Renombrar", l.name, { vm.renameList(l.id, it); renaming = null }) { renaming = null } }
+    if (adding) NameDialog(stringResource(R.string.new_tab), "", { vm.addList(it); adding = false }) { adding = false }
+    renaming?.let { l -> NameDialog(stringResource(R.string.rename), l.name, { vm.renameList(l.id, it); renaming = null }) { renaming = null } }
     deleting?.let { l ->
         AlertDialog(
             onDismissRequest = { deleting = null },
-            title = { Text("Eliminar «${l.name}»") },
-            text = { Text("Se borrarán también todos sus elementos.") },
-            confirmButton = { TextButton(onClick = { vm.deleteList(l.id); deleting = null }) { Text("Eliminar") } },
-            dismissButton = { TextButton(onClick = { deleting = null }) { Text("Cancelar") } }
+            title = { Text(stringResource(R.string.delete_tab_title, l.name)) },
+            text = { Text(stringResource(R.string.delete_tab_msg)) },
+            confirmButton = { TextButton(onClick = { vm.deleteList(l.id); deleting = null }) { Text(stringResource(R.string.delete)) } },
+            dismissButton = { TextButton(onClick = { deleting = null }) { Text(stringResource(R.string.cancel)) } }
         )
     }
 }
@@ -264,11 +266,12 @@ fun SettingsDialog(vm: MainVM, currentTitle: String, onTitle: (String) -> Unit, 
     var user by remember { mutableStateOf(c.user) }
     var pass by remember { mutableStateOf(c.pass) }
     val headers = remember { mutableStateListOf(*c.headers.toTypedArray()) }
-    var result by remember { mutableStateOf<String?>(null) }
+    var result by remember { mutableStateOf<Pair<Boolean, String>?>(null) }
     var testing by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     val ctx = LocalContext.current
     val uriHandler = LocalUriHandler.current
+    val okText = stringResource(R.string.conn_ok)
 
     fun draft() = Conn(url.trim(), mode, user, pass, headers.filter { it.first.isNotBlank() })
 
@@ -276,18 +279,22 @@ fun SettingsDialog(vm: MainVM, currentTitle: String, onTitle: (String) -> Unit, 
         Surface(Modifier.fillMaxSize()) {
             Column(Modifier.systemBarsPadding().imePadding()) {
                 TopAppBar(
-                    title = { Text("Ajustes") },
-                    navigationIcon = { IconButton(onClick = onClose) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Volver") } }
+                    title = { Text(stringResource(R.string.menu_settings)) },
+                    navigationIcon = { IconButton(onClick = onClose) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back)) } }
                 )
                 Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(16.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     OutlinedTextField(title, { title = it }, Modifier.fillMaxWidth(), singleLine = true,
-                        label = { Text("Título de la app") })
-                    Text("Servidor", style = MaterialTheme.typography.titleSmall)
+                        label = { Text(stringResource(R.string.app_title_label)) })
+                    Text(stringResource(R.string.server), style = MaterialTheme.typography.titleSmall)
                     OutlinedTextField(url, { url = it }, Modifier.fillMaxWidth(), singleLine = true,
-                        label = { Text("URL del servidor") }, placeholder = { Text("http://192.168.1.10:8787") })
-                    Text("Autenticación", style = MaterialTheme.typography.titleSmall)
-                    val labels = listOf("Ninguna", "Básica", "Cabeceras")
+                        label = { Text(stringResource(R.string.server_url)) }, placeholder = { Text("http://192.168.1.10:8787") })
+                    Text(stringResource(R.string.auth), style = MaterialTheme.typography.titleSmall)
+                    val labels = listOf(
+                        stringResource(R.string.auth_none),
+                        stringResource(R.string.auth_basic),
+                        stringResource(R.string.auth_headers)
+                    )
                     SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
                         AuthMode.values().forEachIndexed { i, m ->
                             SegmentedButton(selected = mode == m, onClick = { mode = m },
@@ -297,32 +304,34 @@ fun SettingsDialog(vm: MainVM, currentTitle: String, onTitle: (String) -> Unit, 
                     when (mode) {
                         AuthMode.NONE -> {}
                         AuthMode.BASIC -> {
-                            OutlinedTextField(user, { user = it }, Modifier.fillMaxWidth(), singleLine = true, label = { Text("Usuario") })
+                            OutlinedTextField(user, { user = it }, Modifier.fillMaxWidth(), singleLine = true,
+                                label = { Text(stringResource(R.string.username)) })
                             OutlinedTextField(pass, { pass = it }, Modifier.fillMaxWidth(), singleLine = true,
-                                label = { Text("Contraseña") }, visualTransformation = PasswordVisualTransformation())
+                                label = { Text(stringResource(R.string.password)) }, visualTransformation = PasswordVisualTransformation())
                         }
                         AuthMode.HEADERS -> {
-                            Text("Ej.: Authorization → Bearer TU_TOKEN. Usa HTTPS si envías un token.",
+                            Text(stringResource(R.string.headers_hint),
                                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.outline)
                             headers.forEachIndexed { i, h ->
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     OutlinedTextField(h.first, { headers[i] = h.copy(first = it) }, Modifier.weight(1f),
-                                        singleLine = true, label = { Text("Cabecera") })
+                                        singleLine = true, label = { Text(stringResource(R.string.header_name)) })
                                     Spacer(Modifier.width(8.dp))
                                     OutlinedTextField(h.second, { headers[i] = h.copy(second = it) }, Modifier.weight(1.3f),
-                                        singleLine = true, label = { Text("Valor") })
-                                    IconButton(onClick = { headers.removeAt(i) }) { Icon(Icons.Default.Close, "Quitar") }
+                                        singleLine = true, label = { Text(stringResource(R.string.header_value)) })
+                                    IconButton(onClick = { headers.removeAt(i) }) { Icon(Icons.Default.Close, stringResource(R.string.remove)) }
                                 }
                             }
                             TextButton(onClick = { headers.add("" to "") }) {
-                                Icon(Icons.Default.Add, null); Spacer(Modifier.width(4.dp)); Text("Añadir cabecera")
+                                Icon(Icons.Default.Add, null); Spacer(Modifier.width(4.dp)); Text(stringResource(R.string.add_header))
                             }
                         }
                     }
-                    result?.let {
-                        Text(it, color = if (it.startsWith("✔")) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error)
+                    result?.let { (ok, msg) ->
+                        Text(if (ok) "✔ $msg" else "✘ $msg",
+                            color = if (ok) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error)
                     }
-		    UpdateSettings()
+                    UpdateSettings()
                 }
                 Row(Modifier.fillMaxWidth().padding(16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedButton(
@@ -330,25 +339,25 @@ fun SettingsDialog(vm: MainVM, currentTitle: String, onTitle: (String) -> Unit, 
                             testing = true; result = null
                             scope.launch {
                                 val err = vm.test(draft())
-                                result = if (err == null) "✔ Conexión correcta" else "✘ $err"
+                                result = if (err == null) true to okText else false to err
                                 testing = false
                             }
                         },
                         enabled = url.isNotBlank() && !testing, modifier = Modifier.weight(1f)
-                    ) { Text(if (testing) "Probando…" else "Probar") }
-                    Button(onClick = { onTitle(title); vm.saveConn(draft()); onClose() }, Modifier.weight(1f)) { Text("Guardar") }
+                    ) { Text(stringResource(if (testing) R.string.testing else R.string.test)) }
+                    Button(onClick = { onTitle(title); vm.saveConn(draft()); onClose() }, Modifier.weight(1f)) { Text(stringResource(R.string.save)) }
                 }
-		Column(
-		    Modifier.fillMaxWidth().padding(bottom = 12.dp),
-		    horizontalAlignment = Alignment.CenterHorizontally
-		) {
-		    Text("Versión ${appVersion(ctx)}",
-			style = MaterialTheme.typography.labelMedium,
-			color = MaterialTheme.colorScheme.outline)
-		    TextButton(onClick = { uriHandler.openUri("https://github.com/iecxiv/todolist") }) {
-			Text("github.com/iecxiv/todolist")
-		    }
-		}
+                Column(
+                    Modifier.fillMaxWidth().padding(bottom = 12.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Text(stringResource(R.string.version, appVersion(ctx)),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.outline)
+                    TextButton(onClick = { uriHandler.openUri("https://github.com/iecxiv/todolist") }) {
+                        Text("github.com/iecxiv/todolist")
+                    }
+                }
             }
         }
     }

@@ -1,0 +1,81 @@
+<resources>
+    <string name="default_list_name">Compra</string>
+
+    <string name="sync_ok">Sincronizado</string>
+    <string name="sync_syncing">Sincronizando</string>
+    <string name="sync_error">Error</string>
+    <string name="sync_off">Sin servidor</string>
+    <string name="sync_no_server">Sin servidor configurado</string>
+
+    <string name="menu">Menú</string>
+    <string name="menu_manage_tabs">Gestionar pestañas</string>
+    <string name="menu_show_checked">Mostrar marcados</string>
+    <string name="menu_hide_checked">Ocultar marcados</string>
+    <string name="menu_clear_checked">Borrar marcados</string>
+    <string name="menu_settings">Ajustes</string>
+
+    <string name="add">Añadir</string>
+    <string name="add_to_list">Añadir a «%1$s»</string>
+    <string name="ok">Aceptar</string>
+    <string name="cancel">Cancelar</string>
+    <string name="back">Volver</string>
+    <string name="rename">Renombrar</string>
+    <string name="delete">Eliminar</string>
+    <string name="move">Mover</string>
+    <string name="remove">Quitar</string>
+
+    <string name="tabs_title">Pestañas</string>
+    <string name="new_tab">Nueva pestaña</string>
+    <string name="tabs_hint">Mantén y arrastra el icono ≡ para reordenar.</string>
+    <string name="delete_tab_title">Eliminar «%1$s»</string>
+    <string name="delete_tab_msg">Se borrarán también todos sus elementos.</string>
+
+    <string name="empty_list">Lista vacía\nPulsa + para añadir</string>
+    <string name="all_checked">Todo marcado ✓</string>
+    <plurals name="hidden_items">
+        <item quantity="one">%d elemento oculto</item>
+        <item quantity="other">%d elementos ocultos</item>
+    </plurals>
+
+    <string name="edit_item">Editar elemento</string>
+    <string name="add_subitem">Añadir subelemento</string>
+    <string name="indent">Anidar bajo el elemento anterior</string>
+    <string name="unindent">Convertir en elemento principal</string>
+    <string name="subitem_of">Subelemento de «%1$s»</string>
+
+    <string name="app_title_label">Título de la app</string>
+    <string name="server">Servidor</string>
+    <string name="server_url">URL del servidor</string>
+    <string name="auth">Autenticación</string>
+    <string name="auth_none">Ninguna</string>
+    <string name="auth_basic">Básica</string>
+    <string name="auth_headers">Cabeceras</string>
+    <string name="username">Usuario</string>
+    <string name="password">Contraseña</string>
+    <string name="headers_hint">Ej.: Authorization → Bearer TU_TOKEN. Usa HTTPS si envías un token.</string>
+    <string name="header_name">Cabecera</string>
+    <string name="header_value">Valor</string>
+    <string name="add_header">Añadir cabecera</string>
+    <string name="conn_ok">Conexión correcta</string>
+    <string name="test">Probar</string>
+    <string name="testing">Probando…</string>
+    <string name="save">Guardar</string>
+    <string name="version">Versión %1$s</string>
+
+    <string name="upd_title">Actualizaciones</string>
+    <string name="upd_auto">Buscar automáticamente al abrir</string>
+    <string name="upd_check">Buscar actualizaciones</string>
+    <string name="upd_checking">Buscando…</string>
+    <string name="upd_available">Nueva versión disponible: %1$s</string>
+    <string name="upd_latest">Ya tienes la última versión (%1$s)</string>
+    <string name="upd_view">Ver novedades e instalar</string>
+    <string name="upd_new_version">Nueva versión %1$s</string>
+    <string name="upd_installed">Instalada: %1$s</string>
+    <string name="upd_download">Descargar e instalar</string>
+    <string name="upd_downloading">Descargando…</string>
+    <string name="upd_later">Más tarde</string>
+    <string name="upd_installing">Instalando %1$s…</string>
+    <string name="upd_permission">Permite instalar apps desde esta app y pulsa de nuevo «Descargar e instalar»</string>
+    <string name="upd_incomplete">Descarga incompleta</string>
+    <string name="upd_error">Error: %1$s</string>
+</resources>

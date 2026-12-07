@@ -18,12 +18,14 @@ import java.util.UUID
 enum class SyncStatus { OFF, SYNCING, OK, ERROR }
 data class SyncState(val status: SyncStatus, val msg: String = "")
 
-private fun normalize(d: Doc): Doc =
+private fun normalizeDoc(d: Doc, defaultName: String): Doc =
     if (d.activeLists().isNotEmpty()) d
     else d.copy(lists = d.lists.filter { it.id != "main" } +
-            ShopList("main", "Compra", 0, System.currentTimeMillis()))
+            ShopList("main", defaultName, 0, System.currentTimeMillis()))
 
 class MainVM(app: Application) : AndroidViewModel(app) {
+    private val defaultName = app.getString(R.string.default_list_name)
+    private fun normalize(d: Doc) = normalizeDoc(d, defaultName)
     private val store = Store(app)
     val doc = MutableStateFlow(normalize(store.loadDoc()))
     val conn = MutableStateFlow(store.loadConn())
@@ -50,7 +52,7 @@ class MainVM(app: Application) : AndroidViewModel(app) {
 
     suspend fun syncNow() {
         val c = conn.value
-        if (c.url.isBlank()) { sync.value = SyncState(SyncStatus.OFF, "Sin servidor configurado"); return }
+        if (c.url.isBlank()) { sync.value = SyncState(SyncStatus.OFF); return }
         mutex.withLock {
             sync.value = SyncState(SyncStatus.SYNCING)
             try {
@@ -80,7 +82,7 @@ class MainVM(app: Application) : AndroidViewModel(app) {
         schedule()
     }
 
-    // ---- Listas (pestañas)
+    // ---- Lists (tabs)
     fun addList(name: String) {
         val id = uid()
         mutate { d ->
@@ -112,7 +114,7 @@ class MainVM(app: Application) : AndroidViewModel(app) {
         d.copy(lists = d.lists.map { upd[it.id] ?: it })
     }
 
-    // ---- Elementos
+    // ---- Items
     fun addItem(listId: String, text: String) = mutate { d ->
         val pos = (d.itemsOf(listId).filter { it.parent.isEmpty() }.maxOfOrNull { it.pos } ?: -1) + 1
         d.copy(items = d.items + Item(uid(), listId, text, false, pos, now()))
@@ -179,8 +181,8 @@ class MainVM(app: Application) : AndroidViewModel(app) {
         d.copy(items = d.items.map { upd[it.id] ?: it })
     }
 
-    // Mueve `fromId` a la posición de `toId`. Un principal se mueve con sus hijos;
-    // un hijo solo se mueve entre hermanos.
+    // Moves `fromId` to the position of `toId`. A top-level item moves with its children;
+    // a child only moves among its siblings.
     fun moveItemTo(listId: String, fromId: String, toId: String) = mutate { d ->
         if (fromId == toId) return@mutate d
         val all = d.itemsOf(listId)
