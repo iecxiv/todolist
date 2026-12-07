@@ -1,6 +1,8 @@
 package iecxiv.todolist
 
 import android.content.Context
+import android.content.pm.PackageManager
+import android.os.Build
 
 object TitlePref {
     const val DEFAULT = "TodoList"
@@ -22,3 +24,12 @@ object HidePref {
         ctx.getSharedPreferences("prefs", Context.MODE_PRIVATE).edit().putBoolean("hide_checked", v).apply()
     }
 }
+
+@Suppress("DEPRECATION")
+fun appVersion(ctx: Context): String = try {
+    val pm = ctx.packageManager
+    val info = if (Build.VERSION.SDK_INT >= 33)
+        pm.getPackageInfo(ctx.packageName, PackageManager.PackageInfoFlags.of(0))
+    else pm.getPackageInfo(ctx.packageName, 0)
+    info.versionName ?: "?"
+} catch (e: Exception) { "?" }

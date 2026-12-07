@@ -42,6 +42,7 @@ import androidx.compose.ui.window.DialogProperties
 import kotlinx.coroutines.launch
 import sh.calvin.reorderable.ReorderableItem
 import sh.calvin.reorderable.rememberReorderableLazyListState
+import androidx.compose.ui.platform.LocalUriHandler
 
 @Composable
 fun App(vm: MainVM) {
@@ -59,6 +60,9 @@ fun App(vm: MainVM) {
     var showManage by remember { mutableStateOf(false) }
     var showSettings by remember { mutableStateOf(false) }
     var menu by remember { mutableStateOf(false) }
+
+    val ctx = LocalContext.current
+    val uriHandler = LocalUriHandler.current
 
     Scaffold(
         topBar = {
@@ -330,6 +334,17 @@ fun SettingsDialog(vm: MainVM, currentTitle: String, onTitle: (String) -> Unit, 
                     ) { Text(if (testing) "Probando…" else "Probar") }
                     Button(onClick = { onTitle(title); vm.saveConn(draft()); onClose() }, Modifier.weight(1f)) { Text("Guardar") }
                 }
+		Column(
+		    Modifier.fillMaxWidth().padding(bottom = 12.dp),
+		    horizontalAlignment = Alignment.CenterHorizontally
+		) {
+		    Text("Versión ${appVersion(ctx)}",
+			style = MaterialTheme.typography.labelMedium,
+			color = MaterialTheme.colorScheme.outline)
+		    TextButton(onClick = { uriHandler.openUri("https://github.com/iecxiv/todolist") }) {
+			Text("github.com/iecxiv/todolist")
+		    }
+		}
             }
         }
     }
