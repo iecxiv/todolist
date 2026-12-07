@@ -19,6 +19,7 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
+                updateCtl.autoCheck(this@MainActivity)
                 while (true) { vm.syncNow(); delay(15_000) }
             }
         }
