@@ -1,0 +1,140 @@
+package iecxiv.todolist
+
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.DragHandle
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.unit.dp
+import sh.calvin.reorderable.ReorderableItem
+import sh.calvin.reorderable.rememberReorderableLazyListState
+
+fun flatten(data: List<Item>): List<Item> {
+    val ids = data.map { it.id }.toSet()
+    val tops = data.filter { it.parent.isEmpty() || it.parent !in ids }
+    val kids = data.filter { it.parent.isNotEmpty() && it.parent in ids }.groupBy { it.parent }
+    return tops.flatMap { listOf(it) + (kids[it.id] ?: emptyList()) }
+}
+
+@Composable
+fun ItemList(vm: MainVM, listId: String, data: List<Item>) {
+    val flat = remember(data) { flatten(data) }
+    val flatNow by rememberUpdatedState(flat)
+    val ids = remember(flat) { flat.map { it.id }.toSet() }
+    val kidsOf = remember(flat) { flat.filter { it.parent in ids }.groupBy { it.parent } }
+    var editing by remember { mutableStateOf<Item?>(null) }
+    var addingChildTo by remember { mutableStateOf<Item?>(null) }
+    val ls = rememberLazyListState()
+    val rs = rememberReorderableLazyListState(ls) { from, to ->
+        val f = flatNow.getOrNull(from.index)
+        val t = flatNow.getOrNull(to.index)
+        if (f != null && t != null) vm.moveItemTo(listId, f.id, t.id)
+    }
+
+    if (flat.isEmpty()) {
+        Box(Modifier.fillMaxSize(), Alignment.Center) {
+            Text("Lista vacía\nPulsa + para añadir", color = MaterialTheme.colorScheme.outline,
+                style = MaterialTheme.typography.bodyLarge)
+        }
+    }
+    LazyColumn(
+        state = ls,
+        contentPadding = PaddingValues(start = 8.dp, end = 8.dp, top = 8.dp, bottom = 96.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp)
+    ) {
+        items(flat, key = { it.id }) { item ->
+            val isChild = item.parent in ids
+            val kids = kidsOf[item.id].orEmpty()
+            ReorderableItem(rs, key = item.id) { dragging ->
+                val elev by animateDpAsState(if (dragging) 8.dp else 0.dp, label = "elev")
+                Surface(
+                    modifier = Modifier.padding(start = if (isChild) 28.dp else 0.dp),
+                    shape = RoundedCornerShape(12.dp),
+                    shadowElevation = elev,
+                    color = if (dragging) MaterialTheme.colorScheme.surfaceVariant
+                    else MaterialTheme.colorScheme.surfaceContainerLow
+                ) {
+                    Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Checkbox(checked = item.checked, onCheckedChange = { vm.toggle(item.id) })
+                        Text(
+                            item.text,
+                            modifier = Modifier.weight(1f).clickable { editing = item }
+                                .padding(vertical = if (isChild) 10.dp else 14.dp),
+                            style = if (isChild) MaterialTheme.typography.bodyMedium else MaterialTheme.typography.bodyLarge,
+                            textDecoration = if (item.checked) TextDecoration.LineThrough else null,
+                            color = if (item.checked) MaterialTheme.colorScheme.outline
+                            else MaterialTheme.colorScheme.onSurface
+                        )
+                        if (kids.isNotEmpty()) {
+                            Text("${kids.count { it.checked }}/${kids.size}",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.outline)
+                        }
+                        IconButton(onClick = { vm.deleteItem(item.id) }) {
+                            Icon(Icons.Default.Close, "Quitar", tint = MaterialTheme.colorScheme.outline)
+                        }
+                        Box(
+                            with(this@ReorderableItem) { Modifier.draggableHandle() }.size(44.dp),
+                            Alignment.Center
+                        ) { Icon(Icons.Default.DragHandle, "Mover", tint = MaterialTheme.colorScheme.outline) }
+                    }
+                }
+            }
+        }
+    }
+
+    editing?.let { e ->
+        val isChild = e.parent in ids
+        val hasKids = kidsOf[e.id].orEmpty().isNotEmpty()
+        val prevTop = flat.takeWhile { it.id != e.id }.lastOrNull { it.parent !in ids }
+        ItemDialog(
+            item = e, isChild = isChild,
+            canIndent = !isChild && !hasKids && prevTop != null,
+            onSave = { vm.editItem(e.id, it); editing = null },
+            onAddChild = { addingChildTo = e; editing = null },
+            onIndent = { vm.indent(e.id); editing = null },
+            onUnindent = { vm.unindent(e.id); editing = null },
+            onDismiss = { editing = null }
+        )
+    }
+    addingChildTo?.let { p ->
+        NameDialog("Subelemento de «${p.text}»", "", { vm.addChild(p.id, it); addingChildTo = null }) { addingChildTo = null }
+    }
+}
+
+@Composable
+fun ItemDialog(
+    item: Item, isChild: Boolean, canIndent: Boolean,
+    onSave: (String) -> Unit, onAddChild: () -> Unit,
+    onIndent: () -> Unit, onUnindent: () -> Unit, onDismiss: () -> Unit
+) {
+    var t by remember { mutableStateOf(item.text) }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Editar elemento") },
+        text = {
+            Column {
+                OutlinedTextField(t, { t = it }, singleLine = true,
+                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences))
+                Spacer(Modifier.height(8.dp))
+                if (!isChild) TextButton(onClick = onAddChild) { Text("Añadir subelemento") }
+                if (canIndent) TextButton(onClick = onIndent) { Text("Anidar bajo el elemento anterior") }
+                if (isChild) TextButton(onClick = onUnindent) { Text("Convertir en elemento principal") }
+            }
+        },
+        confirmButton = { TextButton(onClick = { if (t.isNotBlank()) onSave(t.trim()) }) { Text("Aceptar") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancelar") } }
+    )
+}

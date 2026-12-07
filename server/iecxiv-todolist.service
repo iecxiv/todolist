@@ -1,0 +1,20 @@
+[Unit]
+Description=iecxiv todolist server
+After=network.target
+
+[Service]
+User=todolist
+Environment=PORT=8787
+Environment=DATA_FILE=/var/lib/iecxiv-todolist/data.json
+# Elige UNO o varios métodos de autenticación:
+#Environment=BASIC_USER=usuario
+#Environment=BASIC_PASS=contraseña
+#Environment=TOKEN=cambia-este-token-largo
+#Environment=HEADER_NAME=X-Api-Key
+#Environment=HEADER_VALUE=valor-secreto
+ExecStart=/usr/bin/python3 /opt/iecxiv-todolist/server.py
+StateDirectory=iecxiv-todolist
+Restart=on-failure
+
+[Install]
+WantedBy=multi-user.target
