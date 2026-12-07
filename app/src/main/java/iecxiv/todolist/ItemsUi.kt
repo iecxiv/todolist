@@ -29,8 +29,14 @@ fun flatten(data: List<Item>): List<Item> {
 }
 
 @Composable
-fun ItemList(vm: MainVM, listId: String, data: List<Item>) {
-    val flat = remember(data) { flatten(data) }
+fun ItemList(vm: MainVM, listId: String, data: List<Item>, hideChecked: Boolean = false) {
+    val visible = remember(data, hideChecked) {
+        if (!hideChecked) data else {
+            val kids = data.groupBy { it.parent }
+            data.filter { !(it.checked && kids[it.id].orEmpty().all { k -> k.checked }) }
+        }
+    }
+    val flat = remember(visible) { flatten(visible) }
     val flatNow by rememberUpdatedState(flat)
     val ids = remember(flat) { flat.map { it.id }.toSet() }
     val kidsOf = remember(flat) { flat.filter { it.parent in ids }.groupBy { it.parent } }
@@ -45,8 +51,12 @@ fun ItemList(vm: MainVM, listId: String, data: List<Item>) {
 
     if (flat.isEmpty()) {
         Box(Modifier.fillMaxSize(), Alignment.Center) {
-            Text("Lista vacía\nPulsa + para añadir", color = MaterialTheme.colorScheme.outline,
-                style = MaterialTheme.typography.bodyLarge)
+            Text(
+	        if (data.isEmpty()) "Lista vacía\nPulsa + para añadir"
+	        else "Todo marcado ✓\n${data.size} elementos ocultos",
+	        color = MaterialTheme.colorScheme.outline,
+	        style = MaterialTheme.typography.bodyLarge
+	    )
         }
     }
     LazyColumn(

@@ -54,6 +54,7 @@ fun App(vm: MainVM) {
     val lists = doc.activeLists()
     val current = lists.firstOrNull { it.id == selected } ?: lists.first()
     var title by remember { mutableStateOf(TitlePref.get(ctx)) }
+    var hideChecked by remember { mutableStateOf(HidePref.get(ctx)) }
     var showAdd by remember { mutableStateOf(false) }
     var showManage by remember { mutableStateOf(false) }
     var showSettings by remember { mutableStateOf(false) }
@@ -81,6 +82,11 @@ fun App(vm: MainVM) {
                             DropdownMenuItem(text = { Text("Gestionar pestañas") },
                                 leadingIcon = { Icon(Icons.Default.Tab, null) },
                                 onClick = { menu = false; showManage = true })
+			    DropdownMenuItem(
+			        text = { Text(if (hideChecked) "Mostrar marcados" else "Ocultar marcados") },
+			        leadingIcon = { Icon(if (hideChecked) Icons.Default.Visibility else Icons.Default.VisibilityOff, null) },
+			        onClick = { menu = false; hideChecked = !hideChecked; HidePref.set(ctx, hideChecked) }
+			    )
                             DropdownMenuItem(text = { Text("Borrar marcados") },
                                 leadingIcon = { Icon(Icons.Default.DoneAll, null) },
                                 onClick = { menu = false; vm.clearChecked(current.id) })
@@ -99,7 +105,7 @@ fun App(vm: MainVM) {
         Column(Modifier.padding(pad)) {
             TabsBar(lists, current.id) { vm.select(it) }
             HorizontalDivider()
-            ItemList(vm, current.id, doc.itemsOf(current.id))
+            ItemList(vm, current.id, doc.itemsOf(current.id), hideChecked)
         }
     }
 
