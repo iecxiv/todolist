@@ -42,6 +42,7 @@ import androidx.compose.ui.window.DialogProperties
 import kotlinx.coroutines.launch
 import sh.calvin.reorderable.ReorderableItem
 import sh.calvin.reorderable.rememberReorderableLazyListState
+import androidx.compose.ui.platform.LocalUriHandler
 
 @Composable
 fun App(vm: MainVM) {
@@ -54,10 +55,13 @@ fun App(vm: MainVM) {
     val lists = doc.activeLists()
     val current = lists.firstOrNull { it.id == selected } ?: lists.first()
     var title by remember { mutableStateOf(TitlePref.get(ctx)) }
+    var hideChecked by remember { mutableStateOf(HidePref.get(ctx)) }
     var showAdd by remember { mutableStateOf(false) }
     var showManage by remember { mutableStateOf(false) }
     var showSettings by remember { mutableStateOf(false) }
     var menu by remember { mutableStateOf(false) }
+
+    LaunchedEffect(Unit) { updateCtl.autoCheck(ctx) }
 
     Scaffold(
         topBar = {
@@ -81,6 +85,11 @@ fun App(vm: MainVM) {
                             DropdownMenuItem(text = { Text("Gestionar pestañas") },
                                 leadingIcon = { Icon(Icons.Default.Tab, null) },
                                 onClick = { menu = false; showManage = true })
+			    DropdownMenuItem(
+			        text = { Text(if (hideChecked) "Mostrar marcados" else "Ocultar marcados") },
+			        leadingIcon = { Icon(if (hideChecked) Icons.Default.Visibility else Icons.Default.VisibilityOff, null) },
+			        onClick = { menu = false; hideChecked = !hideChecked; HidePref.set(ctx, hideChecked) }
+			    )
                             DropdownMenuItem(text = { Text("Borrar marcados") },
                                 leadingIcon = { Icon(Icons.Default.DoneAll, null) },
                                 onClick = { menu = false; vm.clearChecked(current.id) })
@@ -99,9 +108,11 @@ fun App(vm: MainVM) {
         Column(Modifier.padding(pad)) {
             TabsBar(lists, current.id) { vm.select(it) }
             HorizontalDivider()
-            ItemList(vm, current.id, doc.itemsOf(current.id))
+            ItemList(vm, current.id, doc.itemsOf(current.id), hideChecked)
         }
     }
+    
+    UpdateDialog()
 
     if (showAdd) AddSheet(onDismiss = { showAdd = false }, listName = current.name) { vm.addItem(current.id, it) }
     if (showManage) ManageDialog(vm, lists) { showManage = false }
@@ -256,6 +267,8 @@ fun SettingsDialog(vm: MainVM, currentTitle: String, onTitle: (String) -> Unit, 
     var result by remember { mutableStateOf<String?>(null) }
     var testing by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
+    val ctx = LocalContext.current
+    val uriHandler = LocalUriHandler.current
 
     fun draft() = Conn(url.trim(), mode, user, pass, headers.filter { it.first.isNotBlank() })
 
@@ -309,6 +322,7 @@ fun SettingsDialog(vm: MainVM, currentTitle: String, onTitle: (String) -> Unit, 
                     result?.let {
                         Text(it, color = if (it.startsWith("✔")) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error)
                     }
+		    UpdateSettings()
                 }
                 Row(Modifier.fillMaxWidth().padding(16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedButton(
@@ -324,6 +338,17 @@ fun SettingsDialog(vm: MainVM, currentTitle: String, onTitle: (String) -> Unit, 
                     ) { Text(if (testing) "Probando…" else "Probar") }
                     Button(onClick = { onTitle(title); vm.saveConn(draft()); onClose() }, Modifier.weight(1f)) { Text("Guardar") }
                 }
+		Column(
+		    Modifier.fillMaxWidth().padding(bottom = 12.dp),
+		    horizontalAlignment = Alignment.CenterHorizontally
+		) {
+		    Text("Versión ${appVersion(ctx)}",
+			style = MaterialTheme.typography.labelMedium,
+			color = MaterialTheme.colorScheme.outline)
+		    TextButton(onClick = { uriHandler.openUri("https://github.com/iecxiv/todolist") }) {
+			Text("github.com/iecxiv/todolist")
+		    }
+		}
             }
         }
     }
