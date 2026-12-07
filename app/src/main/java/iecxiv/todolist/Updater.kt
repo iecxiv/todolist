@@ -26,6 +26,7 @@ import java.io.File
 import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URL
+import androidx.compose.ui.text.style.TextAlign
 
 data class Release(
     val tag: String, val name: String, val notes: String,
@@ -248,12 +249,22 @@ fun UpdateSettings() {
         Text("Buscar automáticamente al abrir", Modifier.weight(1f))
         Switch(checked = auto, onCheckedChange = { auto = it; UpdatePref.setAuto(ctx, it) })
     }
-    OutlinedButton(
-        onClick = { updateCtl.check(ctx, true) },
-        enabled = !updateCtl.checking && updateCtl.progress == null
-    ) { Text("Buscar actualizaciones") }
-    if (updateCtl.message.isNotEmpty())
-        Text(updateCtl.message, style = MaterialTheme.typography.bodySmall)
-    if (updateCtl.release != null && !updateCtl.showDialog)
-        TextButton(onClick = { updateCtl.showDialog = true }) { Text("Ver novedades e instalar") }
+    Column(
+        Modifier.fillMaxWidth(),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        OutlinedButton(
+            onClick = { updateCtl.check(ctx, true) },
+            enabled = !updateCtl.checking && updateCtl.progress == null
+        ) { Text("Buscar actualizaciones") }
+        if (updateCtl.message.isNotEmpty())
+            Text(
+                updateCtl.message,
+                style = MaterialTheme.typography.bodySmall,
+                textAlign = TextAlign.Center
+            )
+        if (updateCtl.release != null && !updateCtl.showDialog)
+            TextButton(onClick = { updateCtl.showDialog = true }) { Text("Ver novedades e instalar") }
+    }
 }
