@@ -61,9 +61,6 @@ fun App(vm: MainVM) {
     var showSettings by remember { mutableStateOf(false) }
     var menu by remember { mutableStateOf(false) }
 
-    val ctx = LocalContext.current
-    val uriHandler = LocalUriHandler.current
-
     Scaffold(
         topBar = {
             TopAppBar(
@@ -266,6 +263,8 @@ fun SettingsDialog(vm: MainVM, currentTitle: String, onTitle: (String) -> Unit, 
     var result by remember { mutableStateOf<String?>(null) }
     var testing by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
+    val ctx = LocalContext.current
+    val uriHandler = LocalUriHandler.current
 
     fun draft() = Conn(url.trim(), mode, user, pass, headers.filter { it.first.isNotBlank() })
 
