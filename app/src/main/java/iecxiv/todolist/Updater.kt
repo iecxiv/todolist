@@ -152,7 +152,7 @@ class UpdateController {
     fun autoCheck(ctx: Context) {
         val app = ctx.applicationContext
         if (!UpdatePref.auto(app)) return
-        if (System.currentTimeMillis() - UpdatePref.last(app) < 12 * 3600 * 1000L) return
+        if (System.currentTimeMillis() - UpdatePref.last(app) < 1 * 3600 * 1000L) return
         check(app, false)
     }
 
@@ -164,7 +164,7 @@ class UpdateController {
         scope.launch {
             try {
                 val r = Updater.latest()
-                UpdatePref.setLast(app, System.currentTimeMillis())
+                if (!manual) UpdatePref.setLast(app, System.currentTimeMillis())
                 val cur = appVersion(app)
                 if (r != null && Updater.isNewer(r.tag, cur)) {
                     release = r
