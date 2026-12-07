@@ -12,6 +12,8 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
 import kotlinx.coroutines.CancellationException
@@ -26,7 +28,6 @@ import java.io.File
 import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URL
-import androidx.compose.ui.text.style.TextAlign
 
 data class Release(
     val tag: String, val name: String, val notes: String,
@@ -114,7 +115,7 @@ object Updater {
                         }
                     }
                 }
-                if (total > 0 && out.length() != total) throw IOException("Descarga incompleta")
+                if (total > 0 && out.length() != total) throw IOException(ctx.getString(R.string.upd_incomplete))
                 out
             } finally {
                 c.disconnect()
@@ -142,6 +143,7 @@ object Updater {
 class UpdateController {
     var release by mutableStateOf<Release?>(null)
     var message by mutableStateOf("")
+    var isError by mutableStateOf(false)
     var checking by mutableStateOf(false)
     var progress by mutableStateOf<Float?>(null)
     var showDialog by mutableStateOf(false)
@@ -158,7 +160,7 @@ class UpdateController {
         if (checking) return
         val app = ctx.applicationContext
         checking = true
-        if (manual) message = "Buscando…"
+        if (manual) { message = app.getString(R.string.upd_checking); isError = false }
         scope.launch {
             try {
                 val r = Updater.latest()
@@ -166,16 +168,20 @@ class UpdateController {
                 val cur = appVersion(app)
                 if (r != null && Updater.isNewer(r.tag, cur)) {
                     release = r
-                    message = "Nueva versión disponible: ${r.tag}"
+                    message = app.getString(R.string.upd_available, r.tag)
+                    isError = false
                     showDialog = true
                 } else {
                     release = null
-                    if (manual) message = "Ya tienes la última versión ($cur)"
+                    if (manual) { message = app.getString(R.string.upd_latest, cur); isError = false }
                 }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                if (manual) message = "Error: ${e.message ?: e.javaClass.simpleName}"
+                if (manual) {
+                    message = app.getString(R.string.upd_error, e.message ?: e.javaClass.simpleName)
+                    isError = true
+                }
             } finally {
                 checking = false
             }
@@ -187,21 +193,24 @@ class UpdateController {
         if (progress != null) return
         val app = ctx.applicationContext
         progress = 0f
+        isError = false
         scope.launch {
             try {
                 val f = Updater.download(app, r) { progress = it }
                 progress = null
                 if (Updater.install(app, f)) {
-                    message = "Instalando ${r.tag}…"
+                    message = app.getString(R.string.upd_installing, r.tag)
                     showDialog = false
                 } else {
-                    message = "Permite instalar apps desde esta app y pulsa de nuevo «Descargar e instalar»"
+                    message = app.getString(R.string.upd_permission)
+                    isError = true
                 }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
                 progress = null
-                message = "Error: ${e.message ?: e.javaClass.simpleName}"
+                message = app.getString(R.string.upd_error, e.message ?: e.javaClass.simpleName)
+                isError = true
             }
         }
     }
@@ -217,25 +226,25 @@ fun UpdateDialog() {
     val p = updateCtl.progress
     AlertDialog(
         onDismissRequest = { if (p == null) updateCtl.showDialog = false },
-        title = { Text("Nueva versión ${r.tag}") },
+        title = { Text(stringResource(R.string.upd_new_version, r.tag)) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("Instalada: ${appVersion(ctx)}", style = MaterialTheme.typography.bodySmall,
+                Text(stringResource(R.string.upd_installed, appVersion(ctx)), style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.outline)
                 if (r.notes.isNotBlank()) Text(r.notes.take(1500), style = MaterialTheme.typography.bodyMedium)
                 if (p != null) LinearProgressIndicator(progress = { p }, modifier = Modifier.fillMaxWidth())
-                if (updateCtl.message.startsWith("Error") || updateCtl.message.startsWith("Permite"))
+                if (updateCtl.isError && updateCtl.message.isNotEmpty())
                     Text(updateCtl.message, color = MaterialTheme.colorScheme.error,
                         style = MaterialTheme.typography.bodySmall)
             }
         },
         confirmButton = {
             TextButton(onClick = { updateCtl.install(ctx) }, enabled = p == null) {
-                Text(if (p == null) "Descargar e instalar" else "Descargando…")
+                Text(stringResource(if (p == null) R.string.upd_download else R.string.upd_downloading))
             }
         },
         dismissButton = {
-            TextButton(onClick = { updateCtl.showDialog = false }, enabled = p == null) { Text("Más tarde") }
+            TextButton(onClick = { updateCtl.showDialog = false }, enabled = p == null) { Text(stringResource(R.string.upd_later)) }
         }
     )
 }
@@ -244,9 +253,9 @@ fun UpdateDialog() {
 fun UpdateSettings() {
     val ctx = LocalContext.current
     var auto by remember { mutableStateOf(UpdatePref.auto(ctx)) }
-    Text("Actualizaciones", style = MaterialTheme.typography.titleSmall)
+    Text(stringResource(R.string.upd_title), style = MaterialTheme.typography.titleSmall)
     Row(verticalAlignment = Alignment.CenterVertically) {
-        Text("Buscar automáticamente al abrir", Modifier.weight(1f))
+        Text(stringResource(R.string.upd_auto), Modifier.weight(1f))
         Switch(checked = auto, onCheckedChange = { auto = it; UpdatePref.setAuto(ctx, it) })
     }
     Column(
@@ -257,14 +266,15 @@ fun UpdateSettings() {
         OutlinedButton(
             onClick = { updateCtl.check(ctx, true) },
             enabled = !updateCtl.checking && updateCtl.progress == null
-        ) { Text("Buscar actualizaciones") }
+        ) { Text(stringResource(R.string.upd_check)) }
         if (updateCtl.message.isNotEmpty())
             Text(
                 updateCtl.message,
                 style = MaterialTheme.typography.bodySmall,
-                textAlign = TextAlign.Center
+                textAlign = TextAlign.Center,
+                color = if (updateCtl.isError) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface
             )
         if (updateCtl.release != null && !updateCtl.showDialog)
-            TextButton(onClick = { updateCtl.showDialog = true }) { Text("Ver novedades e instalar") }
+            TextButton(onClick = { updateCtl.showDialog = true }) { Text(stringResource(R.string.upd_view)) }
     }
 }

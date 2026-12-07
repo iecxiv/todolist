@@ -15,6 +15,8 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
@@ -30,6 +32,7 @@ fun flatten(data: List<Item>): List<Item> {
 
 @Composable
 fun ItemList(vm: MainVM, listId: String, data: List<Item>, hideChecked: Boolean = false) {
+    val ctx = LocalContext.current
     val visible = remember(data, hideChecked) {
         if (!hideChecked) data else {
             val kids = data.groupBy { it.parent }
@@ -52,11 +55,12 @@ fun ItemList(vm: MainVM, listId: String, data: List<Item>, hideChecked: Boolean 
     if (flat.isEmpty()) {
         Box(Modifier.fillMaxSize(), Alignment.Center) {
             Text(
-	        if (data.isEmpty()) "Lista vacía\nPulsa + para añadir"
-	        else "Todo marcado ✓\n${data.size} elementos ocultos",
-	        color = MaterialTheme.colorScheme.outline,
-	        style = MaterialTheme.typography.bodyLarge
-	    )
+                if (data.isEmpty()) stringResource(R.string.empty_list)
+                else stringResource(R.string.all_checked) + "\n" +
+                    ctx.resources.getQuantityString(R.plurals.hidden_items, data.size, data.size),
+                color = MaterialTheme.colorScheme.outline,
+                style = MaterialTheme.typography.bodyLarge
+            )
         }
     }
     LazyColumn(
@@ -93,12 +97,12 @@ fun ItemList(vm: MainVM, listId: String, data: List<Item>, hideChecked: Boolean 
                                 color = MaterialTheme.colorScheme.outline)
                         }
                         IconButton(onClick = { vm.deleteItem(item.id) }) {
-                            Icon(Icons.Default.Close, "Quitar", tint = MaterialTheme.colorScheme.outline)
+                            Icon(Icons.Default.Close, stringResource(R.string.remove), tint = MaterialTheme.colorScheme.outline)
                         }
                         Box(
                             with(this@ReorderableItem) { Modifier.draggableHandle() }.size(44.dp),
                             Alignment.Center
-                        ) { Icon(Icons.Default.DragHandle, "Mover", tint = MaterialTheme.colorScheme.outline) }
+                        ) { Icon(Icons.Default.DragHandle, stringResource(R.string.move), tint = MaterialTheme.colorScheme.outline) }
                     }
                 }
             }
@@ -120,7 +124,7 @@ fun ItemList(vm: MainVM, listId: String, data: List<Item>, hideChecked: Boolean 
         )
     }
     addingChildTo?.let { p ->
-        NameDialog("Subelemento de «${p.text}»", "", { vm.addChild(p.id, it); addingChildTo = null }) { addingChildTo = null }
+        NameDialog(stringResource(R.string.subitem_of, p.text), "", { vm.addChild(p.id, it); addingChildTo = null }) { addingChildTo = null }
     }
 }
 
@@ -133,18 +137,18 @@ fun ItemDialog(
     var t by remember { mutableStateOf(item.text) }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Editar elemento") },
+        title = { Text(stringResource(R.string.edit_item)) },
         text = {
             Column {
                 OutlinedTextField(t, { t = it }, singleLine = true,
                     keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences))
                 Spacer(Modifier.height(8.dp))
-                if (!isChild) TextButton(onClick = onAddChild) { Text("Añadir subelemento") }
-                if (canIndent) TextButton(onClick = onIndent) { Text("Anidar bajo el elemento anterior") }
-                if (isChild) TextButton(onClick = onUnindent) { Text("Convertir en elemento principal") }
+                if (!isChild) TextButton(onClick = onAddChild) { Text(stringResource(R.string.add_subitem)) }
+                if (canIndent) TextButton(onClick = onIndent) { Text(stringResource(R.string.indent)) }
+                if (isChild) TextButton(onClick = onUnindent) { Text(stringResource(R.string.unindent)) }
             }
         },
-        confirmButton = { TextButton(onClick = { if (t.isNotBlank()) onSave(t.trim()) }) { Text("Aceptar") } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancelar") } }
+        confirmButton = { TextButton(onClick = { if (t.isNotBlank()) onSave(t.trim()) }) { Text(stringResource(R.string.ok)) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } }
     )
 }
