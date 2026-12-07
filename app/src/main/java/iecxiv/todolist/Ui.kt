@@ -61,6 +61,8 @@ fun App(vm: MainVM) {
     var showSettings by remember { mutableStateOf(false) }
     var menu by remember { mutableStateOf(false) }
 
+    LaunchedEffect(Unit) { updateCtl.autoCheck(ctx) }
+
     Scaffold(
         topBar = {
             TopAppBar(
@@ -109,6 +111,8 @@ fun App(vm: MainVM) {
             ItemList(vm, current.id, doc.itemsOf(current.id), hideChecked)
         }
     }
+    
+    UpdateDialog()
 
     if (showAdd) AddSheet(onDismiss = { showAdd = false }, listName = current.name) { vm.addItem(current.id, it) }
     if (showManage) ManageDialog(vm, lists) { showManage = false }
@@ -318,6 +322,7 @@ fun SettingsDialog(vm: MainVM, currentTitle: String, onTitle: (String) -> Unit, 
                     result?.let {
                         Text(it, color = if (it.startsWith("✔")) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error)
                     }
+		    UpdateSettings()
                 }
                 Row(Modifier.fillMaxWidth().padding(16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedButton(
