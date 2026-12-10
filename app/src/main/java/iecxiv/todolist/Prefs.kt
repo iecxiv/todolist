@@ -25,6 +25,17 @@ object HidePref {
     }
 }
 
+object CollapsedPref {
+    private const val KEY = "collapsed_items"
+
+    fun get(ctx: Context): Set<String> =
+        ctx.getSharedPreferences("prefs", Context.MODE_PRIVATE).getStringSet(KEY, emptySet())?.toSet() ?: emptySet()
+
+    fun set(ctx: Context, v: Set<String>) {
+        ctx.getSharedPreferences("prefs", Context.MODE_PRIVATE).edit().putStringSet(KEY, v.toSet()).apply()
+    }
+}
+
 @Suppress("DEPRECATION")
 fun appVersion(ctx: Context): String = try {
     val pm = ctx.packageManager
