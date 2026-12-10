@@ -44,6 +44,9 @@
     <string name="indent">Anidar bajo el elemento anterior</string>
     <string name="unindent">Convertir en elemento principal</string>
     <string name="subitem_of">Subelemento de «%1$s»</string>
+    <string name="delete_item_title">Eliminar «%1$s»</string>
+    <string name="delete_item_msg">Se eliminará este elemento.</string>
+    <string name="delete_item_msg_kids">Se borrarán también sus subelementos.</string>
 
     <string name="app_title_label">Título de la app</string>
     <string name="server">Servidor</string>
