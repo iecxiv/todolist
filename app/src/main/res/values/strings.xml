@@ -45,6 +45,9 @@
     <string name="indent">Nest under previous item</string>
     <string name="unindent">Make top-level item</string>
     <string name="subitem_of">Sub-item of “%1$s”</string>
+    <string name="delete_item_title">Delete “%1$s”</string>
+    <string name="delete_item_msg">This item will be deleted.</string>
+    <string name="delete_item_msg_kids">Its sub-items will be deleted too.</string>
 
     <string name="app_title_label">App title</string>
     <string name="server">Server</string>

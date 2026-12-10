@@ -56,6 +56,7 @@ fun ItemList(vm: MainVM, listId: String, data: List<Item>, hideChecked: Boolean 
     val shownNow by rememberUpdatedState(shown)
     var editing by remember { mutableStateOf<Item?>(null) }
     var addingChildTo by remember { mutableStateOf<Item?>(null) }
+    var deleting by remember { mutableStateOf<Item?>(null) }
     val ls = rememberLazyListState()
     val rs = rememberReorderableLazyListState(ls) { from, to ->
         val f = shownNow.getOrNull(from.index)
@@ -115,7 +116,7 @@ fun ItemList(vm: MainVM, listId: String, data: List<Item>, hideChecked: Boolean 
                                 )
                             }
                         }
-                        IconButton(onClick = { vm.deleteItem(item.id) }) {
+                        IconButton(onClick = { deleting = item }) {
                             Icon(Icons.Default.Close, stringResource(R.string.remove), tint = MaterialTheme.colorScheme.outline)
                         }
                         Box(
@@ -148,6 +149,16 @@ fun ItemList(vm: MainVM, listId: String, data: List<Item>, hideChecked: Boolean 
             if (p.id in collapsed) setCollapsed(p.id, false)
             addingChildTo = null
         }) { addingChildTo = null }
+    }
+    deleting?.let { d ->
+        val hasKids = data.any { it.parent == d.id }
+        AlertDialog(
+            onDismissRequest = { deleting = null },
+            title = { Text(stringResource(R.string.delete_item_title, d.text)) },
+            text = { Text(stringResource(if (hasKids) R.string.delete_item_msg_kids else R.string.delete_item_msg)) },
+            confirmButton = { TextButton(onClick = { vm.deleteItem(d.id); deleting = null }) { Text(stringResource(R.string.delete)) } },
+            dismissButton = { TextButton(onClick = { deleting = null }) { Text(stringResource(R.string.cancel)) } }
+        )
     }
 }
 
