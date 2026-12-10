@@ -23,6 +23,8 @@
     <string name="delete">Eliminar</string>
     <string name="move">Mover</string>
     <string name="remove">Quitar</string>
+    <string name="expand">Expandir</string>
+    <string name="collapse">Contraer</string>
 
     <string name="tabs_title">Pestañas</string>
     <string name="new_tab">Nueva pestaña</string>

@@ -9,8 +9,10 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.DragHandle
+import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -40,15 +42,24 @@ fun ItemList(vm: MainVM, listId: String, data: List<Item>, hideChecked: Boolean 
         }
     }
     val flat = remember(visible) { flatten(visible) }
-    val flatNow by rememberUpdatedState(flat)
     val ids = remember(flat) { flat.map { it.id }.toSet() }
     val kidsOf = remember(flat) { flat.filter { it.parent in ids }.groupBy { it.parent } }
+    // Collapsed state is local to this device (never synced with the server).
+    var collapsed by remember { mutableStateOf(CollapsedPref.get(ctx)) }
+    fun setCollapsed(id: String, value: Boolean) {
+        collapsed = if (value) collapsed + id else collapsed - id
+        CollapsedPref.set(ctx, collapsed)
+    }
+    val shown = remember(flat, collapsed, ids) {
+        flat.filter { !(it.parent in ids && it.parent in collapsed) }
+    }
+    val shownNow by rememberUpdatedState(shown)
     var editing by remember { mutableStateOf<Item?>(null) }
     var addingChildTo by remember { mutableStateOf<Item?>(null) }
     val ls = rememberLazyListState()
     val rs = rememberReorderableLazyListState(ls) { from, to ->
-        val f = flatNow.getOrNull(from.index)
-        val t = flatNow.getOrNull(to.index)
+        val f = shownNow.getOrNull(from.index)
+        val t = shownNow.getOrNull(to.index)
         if (f != null && t != null) vm.moveItemTo(listId, f.id, t.id)
     }
 
@@ -68,9 +79,10 @@ fun ItemList(vm: MainVM, listId: String, data: List<Item>, hideChecked: Boolean 
         contentPadding = PaddingValues(start = 8.dp, end = 8.dp, top = 8.dp, bottom = 96.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp)
     ) {
-        items(flat, key = { it.id }) { item ->
+        items(shown, key = { it.id }) { item ->
             val isChild = item.parent in ids
             val kids = kidsOf[item.id].orEmpty()
+            val isCollapsed = item.id in collapsed
             ReorderableItem(rs, key = item.id) { dragging ->
                 val elev by animateDpAsState(if (dragging) 8.dp else 0.dp, label = "elev")
                 Surface(
@@ -95,6 +107,13 @@ fun ItemList(vm: MainVM, listId: String, data: List<Item>, hideChecked: Boolean 
                             Text("${kids.count { it.checked }}/${kids.size}",
                                 style = MaterialTheme.typography.labelMedium,
                                 color = MaterialTheme.colorScheme.outline)
+                            IconButton(onClick = { setCollapsed(item.id, !isCollapsed) }) {
+                                Icon(
+                                    if (isCollapsed) Icons.AutoMirrored.Filled.KeyboardArrowRight else Icons.Default.KeyboardArrowDown,
+                                    stringResource(if (isCollapsed) R.string.expand else R.string.collapse),
+                                    tint = MaterialTheme.colorScheme.outline
+                                )
+                            }
                         }
                         IconButton(onClick = { vm.deleteItem(item.id) }) {
                             Icon(Icons.Default.Close, stringResource(R.string.remove), tint = MaterialTheme.colorScheme.outline)
@@ -124,7 +143,11 @@ fun ItemList(vm: MainVM, listId: String, data: List<Item>, hideChecked: Boolean 
         )
     }
     addingChildTo?.let { p ->
-        NameDialog(stringResource(R.string.subitem_of, p.text), "", { vm.addChild(p.id, it); addingChildTo = null }) { addingChildTo = null }
+        NameDialog(stringResource(R.string.subitem_of, p.text), "", {
+            vm.addChild(p.id, it)
+            if (p.id in collapsed) setCollapsed(p.id, false)
+            addingChildTo = null
+        }) { addingChildTo = null }
     }
 }
 
