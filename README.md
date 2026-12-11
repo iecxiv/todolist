@@ -84,6 +84,13 @@ list.example.com {
 
 The app uses the scheme of the configured URL (`http://` or `https://`). With self-signed certificates, Android will reject the connection unless the CA is installed on the device.
 
+### Platform guides
+
+Step-by-step server setup (no authentication, basic authentication or Bearer token):
+
+- [Synology (Container Manager)](SYNOLOGY.md)
+- [Proxmox (LXC container)](PROXMOX.md)
+
 ### API
 
 | Method | Path | Description |

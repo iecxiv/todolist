@@ -84,6 +84,13 @@ lista.tudominio.es {
 
 La app usa el esquema de la URL configurada (`http://` o `https://`). Con certificados autofirmados, Android los rechazará salvo que instales la CA en el dispositivo.
 
+### Guías por plataforma
+
+Instalación paso a paso del servidor (sin autenticación, autenticación básica o token Bearer):
+
+- [Synology (Container Manager)](SYNOLOGY.es.md)
+- [Proxmox (contenedor LXC)](PROXMOX.es.md)
+
 ### API
 
 | Método | Ruta | Descripción |
